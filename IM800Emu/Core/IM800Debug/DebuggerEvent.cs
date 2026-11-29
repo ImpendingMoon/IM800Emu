@@ -67,10 +67,17 @@ internal partial class Debugger
 			return;
 		}
 
+		// Avoids re-triggering this breakpoint if we hit it and continue
+		if (_continuing)
+		{
+			_continuing = false;
+			return;
+		}
+
 		if (_breakpoints.TryGetValue(args.ProgramCounter, out var breakpoint))
 		{
 			Console.WriteLine($"Breakpoint hit at 0x{args.ProgramCounter:X8}");
-			_context.MachineAction = Constants.MachineAction.Pause;
+			_context.MachineAction = Constants.MachineAction.Cancel;
 		}
 	}
 
@@ -82,6 +89,7 @@ internal partial class Debugger
 		}
 
 		Console.WriteLine($"Invalid instruction at 0x{args.DecodedOperation.BaseAddress:X8}: {args.Message}");
+		_context.MachineAction = Constants.MachineAction.Cancel;
 	}
 
 	private void OnBkptInstruction(object? sender, MachineEvents.BkptInstructionArgs args)

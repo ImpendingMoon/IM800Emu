@@ -26,12 +26,14 @@ internal partial class Debugger
 	private Dictionary<string, long> _symbolsByName = new(StringComparer.Ordinal);
 	// Indices into DebugFile.SourceLines of lines that emit bytes, sorted by BaseAddress
 	private List<int> _emittingLineIndices = [];
+	private bool _continuing;
 
 	public Debugger(MachineContext context)
 	{
 		_context = context;
 		_inDebugger = false;
 		_logExecution = false;
+		_continuing = false;
 
 		_context.Events.BeforeMemoryRead += OnBeforeMemoryRead;
 		_context.Events.BeforeMemoryWrite += OnBeforeMemoryWrite;
@@ -117,15 +119,23 @@ internal partial class Debugger
 		if (!_inDebugger)
 		{
 			_inDebugger = true;
+			_context.MachineAction = Constants.MachineAction.Pause;
 
 			Console.WriteLine("Emulator Paused.");
 
-			uint pc = _context.Cpu.Registers.Read(Constants.RegisterTarget.PC, Constants.DataSize.Dword);
-			string pcString = GetNamedAddress(pc);
-
-			Console.WriteLine($"Executed: {_context.CurrentOperation} at {pcString}");
-			PrintSourceContext(_context.CurrentOperation.BaseAddress);
 			Console.WriteLine();
+			Console.WriteLine($"Executed: {_context.CurrentOperation}");
+
+			DecodedOperation nextOperation = _context.Cpu.Decode();
+
+			string pcString = GetNamedAddress(nextOperation.BaseAddress);
+
+			Console.WriteLine($"Next Operation: {nextOperation} at {pcString}");
+			PrintSourceContext(nextOperation.BaseAddress);
+
+			Console.WriteLine(GetStandardRegisterDisplayString());
+			Console.WriteLine();
+
 			Console.WriteLine("Type 'help' for a list of commands.");
 		}
 

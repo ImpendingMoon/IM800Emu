@@ -77,6 +77,7 @@ internal partial class Debugger
 		_context.MachineAction = Constants.MachineAction.Continue;
 		_logExecution = false;
 		_inDebugger = false;
+		_continuing = true;
 		return true; // Exit debugger
 	}
 
